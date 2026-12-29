@@ -21,12 +21,13 @@ func now() time.Time { return time.Now().In(zone) }
 func today() string  { return now().Format("2006-01-02") }
 
 type View struct {
-	ID, Mask, Kind, At, Until, State, Message, Last, Place string
-	Auto, Block                                            bool
+	ID, Mask, Kind, LX, At, Until, State, Message, Last, Place string
+	Auto, Block                                                bool
 }
 type Account struct {
 	View
 	User, Pass, Token, Key, Sent, Attempt string
+	Location                              *Coord
 }
 type Event struct{ ID, Mask, Stamp, State, Message string }
 type Prefs struct {
@@ -37,6 +38,7 @@ type Data struct {
 	Prefs
 	Accounts         []Account
 	History          []Event
+	Learned          map[string]Coord
 	SendKey, Warning string
 }
 type Request struct {
@@ -125,7 +127,7 @@ func push(key, msg string) error {
 	return errors.New("微信请求未确认，请检查 SendKey 和网络")
 }
 func (d *Data) attempt(a *Account, submit bool) error {
-	st, msg := run(a, submit, d.save)
+	st, msg := d.run(a, submit, d.save)
 	d.record(a, st, msg)
 	return d.save()
 }
@@ -241,8 +243,8 @@ func (d *Data) apply(r Request) error {
 				return errors.New("请检查截止日期")
 			}
 		}
-		if r.Kind != "PA" && r.Kind != "LX" {
-			return errors.New("请选择考勤类型")
+		if r.Kind != "" && r.Kind != "PA" && r.Kind != "LX" {
+			return errors.New("考勤类型无效")
 		}
 		fresh := r.ID == ""
 		if fresh {
@@ -260,6 +262,10 @@ func (d *Data) apply(r Request) error {
 			a = &Account{User: r.User}
 			a.ID = random(8)
 			a.Mask = "尾号 " + r.User[len(r.User)-4:]
+			a.Kind = r.Kind
+			if a.Kind == "" {
+				a.Kind = "PA"
+			}
 		} else if a == nil {
 			return errors.New("账号不存在")
 		}
@@ -269,7 +275,6 @@ func (d *Data) apply(r Request) error {
 		a.At = r.At
 		a.Until = r.Until
 		a.Auto = r.Auto
-		a.Kind = r.Kind
 		if fresh || r.Pass != "" || a.Block || r.Answer != "" {
 			if r.Pass != "" {
 				a.Pass = r.Pass
@@ -282,10 +287,6 @@ func (d *Data) apply(r Request) error {
 				return e
 			}
 			d.record(a, st, labels[st])
-		} else if a.Kind != prev.Accounts[idx].Kind {
-			a.State = "unknown"
-			a.Last = ""
-			a.Place = ""
 		}
 		if fresh {
 			d.Accounts = append(d.Accounts, *a)

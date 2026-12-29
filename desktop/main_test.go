@@ -62,18 +62,18 @@ func TestSchedule(t *testing.T) {
 	}
 }
 func TestSubmit(t *testing.T) {
-	orig, g := api, gps
-	defer func() { api = orig; gps = g }()
-	gps = func() (float64, float64, error) { return 10, 20, nil }
+	orig := api
+	defer func() { api = orig }()
+	t.Setenv("CSU_V3_JITTER_METERS", "0")
 	submits := 0
-	done, free, allowed, stored := false, false, false, false
+	done, free, stored := false, false, false
 	var submitted obj
 	api = func(a *Account, m string, p obj) (obj, error) {
 		switch m {
 		case "queryKqDkbc":
-			return obj{"sfydk": done, "sfmdk": free, "kdk": true, "dkbc": "test", "dkNonce": "nonce-123", "fwqsj": float64(1700000000000)}, nil
+			return obj{"sfydk": done, "sfmdk": free, "kdk": true, "dkbc": "test", "lx": "0", "dkNonce": "nonce-123", "fwqsj": float64(1700000000000)}, nil
 		case "jcqqwzsjsfndk":
-			return obj{"canDk": allowed, "yxMc": "模拟楼栋"}, nil
+			return obj{"canDk": true, "yxMc": "模拟楼栋", "pcMi": float64(5)}, nil
 		case "xspadk":
 			if !stored {
 				t.Fatal("marker missing")
@@ -84,21 +84,21 @@ func TestSubmit(t *testing.T) {
 		}
 		panic("bad route")
 	}
-	a := &Account{Token: "demo"}
+	d := &Data{}
+	a := &Account{Token: "demo", View: View{Kind: "PA"}, Location: &Coord{Lon: 10, Lat: 20}}
 	check := func(submit bool, want string) {
 		t.Helper()
-		st, _ := run(a, submit, func() error { stored = true; return nil })
+		st, _ := d.run(a, submit, func() error { stored = true; return nil })
 		if st != want {
 			t.Fatal(want, st)
 		}
 	}
 	check(false, "ready")
-	check(true, "location")
-	allowed = true
 	check(true, "pending")
 	check(true, "pending")
 	done = true
 	check(true, "done")
+	done = false
 	free = true
 	check(true, "free")
 	if submits != 1 {

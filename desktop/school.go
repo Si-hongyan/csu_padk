@@ -393,90 +393,116 @@ func serverMS(v any) int64 {
 	}
 	return 0
 }
-func statusTicket(a *Account) (string, string, string, int64, error) {
-	if a.Block {
-		return "", "", "", 0, auth
+func scalarText(v any) string {
+	switch n := v.(type) {
+	case string:
+		return n
+	case float64:
+		return strconv.FormatFloat(n, 'f', -1, 64)
+	case json.Number:
+		return n.String()
+	case int:
+		return strconv.Itoa(n)
+	case int64:
+		return strconv.FormatInt(n, 10)
 	}
-	if a.Token == "" {
-		return "", "", "", 0, auth
+	return ""
+}
+
+var lxPattern = regexp.MustCompile("^[0-9]{1,2}$")
+
+func shiftForLX(lx string) string {
+	if lx == "2" {
+		return "LX"
 	}
-	d, e := api(a, "queryKqDkbc", obj{"paramsData": obj{"dklb": a.Kind}})
-	if e != nil {
-		return "", "", "", 0, e
+	return "PA"
+}
+func requestShift(a *Account) string {
+	if a.LX != "" {
+		return shiftForLX(a.LX)
 	}
-	nonce, _ := d["dkNonce"].(string)
-	fw := serverMS(d["fwqsj"])
+	if a.Kind == "LX" {
+		return "LX"
+	}
+	return "PA"
+}
+func otherShift(shift string) string {
+	if shift == "PA" {
+		return "LX"
+	}
+	return "PA"
+}
+func rememberLX(a *Account, v any) {
+	s := strings.TrimSpace(scalarText(v))
+	if lxPattern.MatchString(s) {
+		a.LX = s
+	}
+}
+func ticketFrom(d obj) (string, string, string, int64) {
+	nonce, fw := scalarText(d["dkNonce"]), serverMS(d["fwqsj"])
 	if yes(d["sfmdk"]) {
-		return "free", "", nonce, fw, nil
+		return "free", "", nonce, fw
 	}
 	if yes(d["sfydk"]) {
-		return "done", "", nonce, fw, nil
+		return "done", "", nonce, fw
 	}
 	v := d["sfydk"]
-	id := fmt.Sprint(d["dkbc"])
-	if (v == false || v == float64(0) || v == "0") && yes(d["kdk"]) && id != "" && id != "<nil>" {
-		return "ready", id, nonce, fw, nil
+	id := scalarText(d["dkbc"])
+	if (v == false || v == float64(0) || v == "0") && yes(d["kdk"]) && id != "" {
+		return "ready", id, nonce, fw
 	}
-	return "wait", "", nonce, fw, nil
+	return "wait", "", nonce, fw
 }
+
+// statusTicket implements the router's type discovery and alternate-shift
+// fallback rules, returning the effective dklb used for this ticket.
+func statusTicket(a *Account) (string, string, string, int64, string, error) {
+	if a.Block || a.Token == "" {
+		return "", "", "", 0, "", auth
+	}
+	cur := requestShift(a)
+	d, e := api(a, "queryKqDkbc", obj{"paramsData": obj{"dklb": cur}})
+	if e == auth {
+		return "", "", "", 0, "", auth
+	}
+	if e != nil {
+		alt := otherShift(cur)
+		da, ea := api(a, "queryKqDkbc", obj{"paramsData": obj{"dklb": alt}})
+		if ea == auth {
+			return "", "", "", 0, "", auth
+		}
+		if ea != nil {
+			return "", "", "", 0, "", e
+		}
+		rememberLX(a, da["lx"])
+		a.Kind = alt
+		st, id, nonce, fw := ticketFrom(da)
+		return st, id, nonce, fw, alt, nil
+	}
+	rememberLX(a, d["lx"])
+	expected := cur
+	if a.LX != "" {
+		expected = shiftForLX(a.LX)
+	}
+	if expected != cur {
+		a.Kind = expected
+		d2, e2 := api(a, "queryKqDkbc", obj{"paramsData": obj{"dklb": expected}})
+		if e2 != nil {
+			return "", "", "", 0, "", e2
+		}
+		rememberLX(a, d2["lx"])
+		a.Kind = expected
+		st, id, nonce, fw := ticketFrom(d2)
+		return st, id, nonce, fw, expected, nil
+	}
+	a.Kind = cur
+	st, id, nonce, fw := ticketFrom(d)
+	return st, id, nonce, fw, cur, nil
+}
+
 func status(a *Account) (string, string, error) {
-	st, id, _, _, e := statusTicket(a)
+	st, id, _, _, _, e := statusTicket(a)
 	return st, id, e
 }
 
-var gps = locate
 var labels = map[string]string{"free": "今日免打卡", "done": "校方已确认打卡", "wait": "暂无可用班次", "ready": "当前可以打卡", "pending": "提交待确认，仅回查，不重复提交", "unknown": "尚未查询"}
-
-func run(a *Account, submit bool, save func() error) (string, string) {
-	st, id, nonce, fw, e := statusTicket(a)
-	if e == auth && !a.Block {
-		e = a.login("", false)
-		if e == nil {
-			st, id, nonce, fw, e = statusTicket(a)
-		}
-	}
-	if e != nil {
-		if loginFailure(e) {
-			a.Block = true
-			return "auth", e.Error()
-		}
-		return "network", e.Error()
-	}
-	if st == "done" || st == "free" {
-		return st, labels[st]
-	}
-	if a.Sent == today() {
-		return "pending", labels["pending"]
-	}
-	if !submit || st != "ready" {
-		return st, labels[st]
-	}
-	x, y, e := gps()
-	if e != nil {
-		return "location", e.Error()
-	}
-	d, e := api(a, "jcqqwzsjsfndk", obj{"paramsData": obj{"jd": x, "wd": y, "dklb": a.Kind}})
-	if e != nil {
-		return "network", "位置校验请求失败，未提交"
-	}
-	name, _ := d["yxMc"].(string)
-	if !yes(d["canDk"]) || name == "" {
-		return "location", "当前位置未通过校方校验，未提交"
-	}
-	a.Place = name
-	a.Sent = today()
-	if save() != nil {
-		a.Sent = ""
-		return "error", "无法记录提交状态，已停止"
-	}
-	dwsj := fw
-	if dwsj <= 0 {
-		dwsj = time.Now().UnixMilli()
-	}
-	api(a, "xspadk", obj{"jd": x, "wd": y, "dkbc": id, "dkdz": name, "dksf": "湖南省", "dkcs": "长沙市", "dkNonce": nonce, "accuracy": 10, "dwsj": dwsj, "dwly": "navigator", "wxCode": ""})
-	st, _, _, _, e = statusTicket(a)
-	if e == nil && (st == "done" || st == "free") {
-		return st, labels[st]
-	}
-	return "pending", labels["pending"]
-}

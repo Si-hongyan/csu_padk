@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -96,28 +95,6 @@ func schedule(d *Data) error {
 		return errors.New("Windows 任务计划更新失败，请检查任务计划服务和权限")
 	}
 	return nil
-}
-func locate() (float64, float64, error) {
-	s, e := ps(`
-Add-Type -AssemblyName System.Device
-$w=New-Object System.Device.Location.GeoCoordinateWatcher High
-try{
- if(!$w.TryStart($true,[TimeSpan]::FromSeconds(15))){throw 'no service'}
- for($i=0;$i -lt 20;$i++){
-  $p=$w.Position
-  if(!$p.Location.IsUnknown -and $p.Location.HorizontalAccuracy -le 150 -and $p.Timestamp -gt [DateTimeOffset]::Now.AddMinutes(-2)){
-   @($p.Location.Longitude,$p.Location.Latitude)|ConvertTo-Json -Compress
-   return
-  }
-  Start-Sleep -Milliseconds 400
- }
- throw 'no fix'
-}finally{$w.Dispose()}`)
-	var xy []float64
-	if e != nil || json.Unmarshal([]byte(s), &xy) != nil || len(xy) != 2 || xy[0] == 0 || xy[1] == 0 {
-		return 0, 0, errors.New("无法获得近期精确位置，请检查 Windows 定位权限或使用校方页面")
-	}
-	return xy[0], xy[1], nil
 }
 func notice(msg string) error {
 	_, e := ps(`Add-Type -AssemblyName System.Windows.Forms
