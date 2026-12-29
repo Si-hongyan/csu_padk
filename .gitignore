@@ -1,0 +1,29 @@
+# Build outputs and archives
+*.exe
+*.zip
+*.test
+*.out
+
+# Runtime data, secrets, caches and logs
+*.log
+*.tmp
+*.learned.json
+*.pem
+*.key
+campus.dat
+secret
+sendkey
+vault
+vault.next
+private/
+**/private/
+.env
+.env.*
+
+# Local tooling and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+__pycache__/
+*.swp

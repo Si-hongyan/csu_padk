@@ -1,0 +1,148 @@
+<!doctype html><html lang="zh-CN"><head><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><link rel=icon href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231764dc'/%3E%3Cpath fill='none' stroke='white' stroke-width='3' d='M7 16L13 22L25 10'/%3E%3C/svg%3E"><title>校园打卡 · Windows</title>
+<style>
+*{box-sizing:border-box}body{--bg:#f5f7fb;--paper:white;--ink:#182942;--dim:#61728a;--line:#e3e9f1;--blue:#155ed4;--tint:#eaf2ff;--good:#09745a;--mint:#e1f7ef;--gold:#985112;--sand:#fff3de;--bad:#b72e39;margin:0;color:var(--ink);background:var(--bg);font:15px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
+body.dark{color-scheme:dark;--bg:#111a28;--paper:#182436;--ink:#edf2fa;--dim:#abbacf;--line:#2b3b53;--blue:#8bb9ff;--tint:#213b60;--good:#69e0bf;--mint:#163d39;--gold:#ffca85;--sand:#423424;--bad:#ff949a}
+button,input,select{font:inherit;color:inherit;border-radius:10px;padding:0 14px;background:transparent;border:1px solid transparent;min-height:44px;min-width:0}button{cursor:pointer;font-weight:600;font-size:14px;transition:background .16s}button:hover{background:var(--tint);color:var(--blue)}button:disabled{opacity:.55;cursor:wait}button:focus-visible,input:focus,select:focus{outline:3px solid var(--blue);outline-offset:2px}
+svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none;pointer-events:none}
+h1,h2,h3,p{margin:0}h1{font-size:28px;letter-spacing:-.6px}h2{font-size:18px}h3{font-size:16px}small,.sub{font-size:13px;color:var(--dim);font-weight:400}button,.flex,.between,.item,.mark,.date,.pill,.row{display:flex;align-items:center;gap:9px}button,.mark{justify-content:center}.between,.row{justify-content:space-between}.stack{display:grid;gap:16px;align-content:start}.solid{background:#1764dc;color:white;box-shadow:0 3px 6px #1158c01a}.solid:hover{background:#104fb7;color:white}.outline,input,select{border-color:var(--line);background:var(--paper)}.link{color:var(--blue)}.danger{color:var(--bad)}[hidden]{display:none!important}
+aside{width:202px;background:var(--paper);border-right:1px solid var(--line);position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;padding:30px 16px 22px}.brand{font-size:20px;letter-spacing:-.7px;gap:12px;margin:0 8px 44px}.mark{width:37px;height:37px;border-radius:12px;background:linear-gradient(145deg,#378dff,#134fca);color:white}.mark svg{width:25px;height:25px}.nav{display:grid;gap:8px}.nav button{justify-content:flex-start;color:var(--dim);gap:14px;font-size:15px;padding:0 17px;min-height:46px}.nav .on{color:var(--blue);background:var(--tint)}aside footer{margin-top:auto;padding:16px 8px 0;border-top:1px solid var(--line);font-size:12px;color:var(--dim)}.dot{width:7px;height:7px;border-radius:50%;background:var(--good)}.version{margin-top:6px}
+main{margin-left:202px;padding:32px clamp(24px,4vw,62px) 48px}#page,header{max-width:1120px;margin:auto}header{margin-bottom:24px}.date{color:var(--dim);font-size:14px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 3px 10px #223b6903}.columns{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(275px,1fr);gap:20px;align-items:start}
+.hero{background:linear-gradient(108deg,var(--paper) 5%,var(--tint));padding:25px 29px;gap:24px;display:flex;align-items:center}.ring{background:conic-gradient(#2878ee var(--p),var(--line) 0);border-radius:50%;height:112px;width:112px;display:grid;place-items:center;flex:none}.inside{background:var(--paper);width:94px;height:94px;border-radius:50%;display:grid;place-content:center;text-align:center}.inside b{font-size:26px;line-height:1.25}.inside b span{font-size:17px;color:var(--dim)}.hero h2{font-size:23px;margin:4px 0 6px}.hero .sub{line-height:1.8}.overline{font-size:12px;font-weight:700;letter-spacing:1.4px;color:var(--blue)}
+.head{margin:3px 0 -5px}.head button:not(.solid),.flat{padding:0 6px}.account{padding:18px 21px}.avatar{color:var(--blue);background:var(--tint);width:43px;height:43px;display:grid;place-items:center;border-radius:14px}.avatar svg{width:23px;height:23px}.account .flex{gap:12px}.pill{font-size:12px;font-weight:600;padding:4px 9px;border-radius:8px;gap:5px;background:var(--bg);color:var(--dim)}.pill svg{width:15px;height:15px}.ok{color:var(--good);background:var(--mint)}.warn{color:var(--gold);background:var(--sand)}.info{color:var(--blue);background:var(--tint)}
+.plan{border-top:1px solid var(--line);margin:16px 0 0;padding-top:11px}.plan b{font-size:16px}.plan button{min-height:40px}.switch{width:43px;padding:0;position:relative}.switch:before{content:"";background:#8696aa;border-radius:20px;width:39px;height:22px}.switch:after{content:"";height:16px;width:16px;position:absolute;left:4px;border-radius:50%;background:white}.switch[aria-checked=true]:before{background:#1868df}.switch[aria-checked=true]:after{left:21px}
+.account .actions{margin:6px -6px -8px;display:flex;align-items:center;gap:7px}.actions button{color:var(--blue);padding:0 8px}.actions button:last-child{margin-left:auto;color:var(--dim)}.actions svg{width:17px;height:17px}.empty{text-align:center;padding:31px 12px}.empty .avatar,.empty button{margin:14px auto}.empty p{margin:8px auto;max-width:350px}.calendar button{padding:0;min-width:34px}.calendar{padding:17px 19px}.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px 0;text-align:center;font-size:13px;margin:10px -4px 17px}.days span{height:30px;display:grid;place-items:center;position:relative}.days .now{border-radius:9px;background:#1968e2;color:white;font-weight:700}.days i{background:var(--good);position:absolute;bottom:0;width:4px;height:4px;border-radius:50%}.days .now i{background:white}.legend{border-top:1px solid var(--line);padding-top:14px;font-size:13px;color:var(--dim)}.item{padding:13px 0;border-bottom:1px solid var(--line);align-items:flex-start;font-size:14px;gap:12px}.item:last-child{border:0;padding-bottom:0}.item svg{margin-top:3px;width:18px;height:18px}.eventIcon{color:var(--dim)}.eventIcon.ok,.eventIcon.warn{background:none}.eventIcon.ok{color:var(--good)}.eventIcon.warn{color:var(--gold)}.history{padding-top:13px}.history .between{gap:0}.notice{margin-bottom:16px;padding:12px;border-radius:10px}
+dialog{background:var(--paper);color:inherit;border:none;border-radius:20px;max-height:92dvh;width:min(462px,94vw);padding:24px;box-shadow:0 24px 90px #152c4840}dialog::backdrop{background:#11274460;backdrop-filter:blur(3px)}form{display:grid;gap:17px}label{display:grid;font-size:14px;font-weight:600;gap:6px}input,select{width:100%;font-weight:400;font-size:15px}.row{display:flex;align-items:center;flex-wrap:wrap}.row>label{flex:1;min-width:155px}.check{display:flex;align-items:center;gap:10px;cursor:pointer}.check input{min-height:20px;width:18px;height:18px;accent-color:#1764dc}.hint{padding:12px 15px;background:var(--bg);border-radius:10px;line-height:1.7;font-size:13px;color:var(--dim)}.prefs{max-width:680px}#toast{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:28px;padding:12px 22px;max-width:90vw;background:#172b45;color:white;box-shadow:0 8px 24px #08142b22;border-radius:12px}#toast:empty,#err:empty{display:none}.separate{border-top:1px solid var(--line);padding-top:16px}.wrap{flex-wrap:wrap}
+@media(max-width:1020px){aside{width:168px;padding:26px 10px}.brand{font-size:18px;gap:8px}main{margin-left:168px;padding:24px}.columns{gap:14px}.hero{padding:20px;gap:17px}.hero h2{font-size:19px}.ring{height:90px;width:90px}.inside{width:76px;height:76px}.inside b{font-size:22px}.account{padding:16px}.actions svg{display:none}}
+@media(max-width:900px){aside{position:static;width:auto;padding:10px 4%;flex-direction:row;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.nav{display:flex}.brand{margin:0}aside footer{display:none}main{margin:auto;padding:20px 4%}.nav button{padding:0 10px;gap:6px}}
+@media(max-width:730px){.columns{grid-template-columns:1fr}.nav button{font-size:13px}.nav svg,.brand b{display:none}.nav{gap:1px}h1{font-size:23px}.date{font-size:12px}.date svg{display:none}header{margin-bottom:16px}.hero{padding:16px}.hero h2{font-size:18px}.account .flex{gap:7px}.pill{padding:4px 6px}.hero .sub{font-size:12px}.account .actions{gap:0}.account h3{font-size:15px}.calendar button{min-width:44px}.days span{height:36px}.panel{border-radius:14px}.nav button{padding:0 8px}.brand .mark{width:32px;height:32px}.actions button{font-size:13px}.plan .sub{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:365px){.account .flex{gap:5px}.account .avatar{display:none}.nav button{padding:0 5px}.account{padding:12px}.date{max-width:140px}}
+</style></head>
+<body><aside><div class="flex brand"><span class=mark id=logo></span><b>校园打卡</b></div><nav class=nav id=nav></nav><footer><div class=flex><i class=dot></i><span id=local>本机运行</span></div><div class=version>Windows · V3.0</div></footer></aside>
+<main><header class=between><h1 id=title>今日概览</h1><div class=date id=date></div></header><div id=page></div></main>
+<dialog id=modal aria-labelledby=heading><form id=form></form></dialog><div role=status aria-live=polite id=toast></div>
+<script>
+const $=id=>document.getElementById(id),preview=location.protocol==='file:',token=location.hash.slice(1).split("&")[0]
+const shapes={logo:'M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M9 15l2 2 4-4',home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',person:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2q0-5 8-5t8 5v2',history:'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l3 2',settings:'M4 7h6m4 0h6M4 17h10m4 0h2M14 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',plus:'M12 4v16M4 12h16',ok:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',warn:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v6m0 3v.1',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',refresh:'M21 10a9 9 0 1 0 0 5M21 4v6h-6',right:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',close:'M6 6l12 12M18 6 6 18',place:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0'}
+const ico=n=>'<svg viewBox="0 0 24 24" aria-hidden=true><path d="'+shapes[n]+'"/></svg>',esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const btn=(op,icon,name,cl='',id='')=>'<button type=button class="'+cl+'" data-op="'+op+'" data-id="'+id+'">'+(icon?ico(icon):'')+name+'</button>'
+const names=['今日概览','账号管理','打卡记录','偏好设置'],icons=['home','person','history','settings']
+let tab=location.hash.endsWith("&logs")?2:0,month=0,d,busy=false,timeout,editID='',activeOp=''
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())
+const states={done:'已打卡',free:'免打卡',pending:'待确认',network:'网络异常',auth:'需验证',error:'异常',ready:'可打卡',wait:'未开放',location:'定位异常',unknown:'待查询'}
+const good=s=>['done','free'].includes(s),tone=s=>good(s)?'ok':['unknown','wait','ready'].includes(s)?'info':'warn'
+const state=a=>a.Block?'auth':a.Last?.startsWith(d.Date)?a.State:'unknown'
+const active=a=>a.Auto&&!a.Block&&(!a.Until||a.Until>=d.Date)
+const demo=()=>({Date:today,Prefs:{Mode:'errors',Desktop:true,Wake:false,Theme:'auto'},Accounts:[['1024','20:30','done'],['2068','20:35','ready']].map(([n,At,State],i)=>({ID:n,Mask:'尾号 '+n,Kind:'PA',At,Auto:true,State,Last:today+' 20:30:12',Message:i?'当前可以打卡':'校方已确认打卡'})),History:[0,1,2,3,5,6].map(i=>({Mask:'尾号 1024',State:'done',Message:'校方已确认打卡',Stamp:new Date(Date.parse(today)-86400000*i).toISOString().slice(0,10)+' 20:30:12'}))})
+function toast(s){clearTimeout(timeout);$('toast').textContent=s;if(s)timeout=setTimeout(()=>toast(''),4500)}
+function calendar(){
+ const dt=new Date(d.Date+'T12:00:00');dt.setDate(1);dt.setMonth(dt.getMonth()+month)
+ const year=dt.getFullYear(),m=dt.getMonth()+1,total=new Date(year,m,0).getDate(),base=year+'-'+String(m).padStart(2,'0')
+ const days=new Set((d.History||[]).filter(x=>good(x.State)&&x.Stamp.startsWith(base)).map(x=>x.Stamp.slice(0,10)))
+ let html=Array.from('一二三四五六日',i=>'<span class=sub>'+i+'</span>').join('')+'<span></span>'.repeat((dt.getDay()+6)%7)
+ for(let i=1;i<=total;i++){let t=base+'-'+String(i).padStart(2,'0');html+='<span class="'+(t==d.Date?'now':'')+'" aria-label="'+t+(days.has(t)?' 有完成记录':'')+'">'+i+(days.has(t)?'<i></i>':'')+'</span>'}
+ return '<div class="panel calendar"><div class=between><h3>'+year+' 年 '+m+' 月</h3><div class=flex>'+btn('prev','left','','flat').replace('type=button','type=button aria-label=上个月')+btn('next','right','','flat').replace('type=button','type=button aria-label=下个月')+'</div></div><div class=days>'+html+'</div><div class="legend flex"><i class=dot></i>本月完成或免打 <b>'+days.size+'</b> 天</div></div>'}
+function statistics(){
+ let dt=new Date(d.Date+'T12:00');dt.setDate(1);dt.setMonth(dt.getMonth()+month)
+ let m=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')
+ let map=new Map
+ for(let e of d.History||[]){
+ if(!e.Stamp.startsWith(m))continue
+ let id=e.ID+'-'+e.Stamp.slice(0,10)
+ if(!map.has(id)||good(e.State))map.set(id,e.State)
+ }
+ let items=[...map.values()].filter(s=>s!='free')
+ return '<div class="panel"><h3>月度完成率</h3><h1>'+(items.length?Math.round(100*items.filter(good).length/items.length)+'%':'—')+'</h1><p class=sub>按所选月份本机有记录的账号和日期统计，排除免打卡。未查询的日期不计入。</p></div>'
+}
+function events(limit){
+ let rows=(d.History||[]).slice(0,limit)
+ return '<section class="panel history"><div class=between><h2>'+(tab?'本机记录':'最近动态')+'</h2>'+(tab?btn('export','','导出 CSV','link flat'):btn('logs','','查看全部','link flat'))+'</div>'+(rows.map(x=>'<div class=item><span class="eventIcon '+tone(x.State)+'">'+ico(good(x.State)?'ok':tone(x.State)=='warn'?'warn':'clock')+'</span><div>'+esc(x.Message)+'<br><small>'+esc(x.Mask)+' · '+esc(x.Stamp.slice(5,16))+'</small></div></div>').join('')||'<div class="empty sub">暂无记录</div>')+'</section>'
+}
+function nextTime(a){
+ const time=new Date(Date.now()+8*3600000).toISOString().slice(11,16)
+ if(time<a.At&&!good(state(a)))return '今天 '+a.At
+ const tomorrow=new Date(Date.parse(d.Date)+86400000).toISOString().slice(0,10)
+ if(!good(state(a))){for(let n of [5,15]){
+ let x=new Date(d.Date+'T'+a.At+':00Z');x.setUTCMinutes(x.getUTCMinutes()+n);let at=x.toISOString().slice(11,16)
+ if(at>time)return '今天 '+at+'（必要时重试）'
+ }}
+ return a.Until&&tomorrow>a.Until?'计划即将结束':'明天 '+a.At
+}
+function card(a){
+ let st=state(a),id=a.ID,kind=a.Kind=='LX'?'留校打卡':'平安打卡'
+ return '<article class="panel account"><div class="between wrap"><div class=flex><div class=avatar>'+ico('person')+'</div><div><h3>'+esc(a.Mask)+'</h3><small>'+kind+(a.Place?' · 上次校验于 '+esc(a.Place):'')+'</small></div></div><span class="pill '+tone(st)+'">'+ico(good(st)?'ok':tone(st)=='warn'?'warn':'clock')+states[st]+'</span></div><div class="plan between"><div class=flex>'+ico('clock')+'<b>'+esc(a.At)+'</b><span class=sub>'+(a.Until&&a.Until<d.Date?'已到期':a.Block?'等待验证':a.Auto?'每日自动打卡':'自动打卡已关')+'</span></div><button role=switch class=switch aria-label="'+esc(a.Mask)+'自动打卡" aria-checked="'+a.Auto+'" data-id="'+id+'" data-op=toggle></button></div>'+(tone(st)=='warn'?'<p class=sub>'+esc(a.Message)+'</p>':'')+(active(a)?'<div class=sub>下次计划 · '+nextTime(a)+'</div>':'')+'<div class=actions>'+btn('query','refresh','查状态','',id)+(good(st)?'':btn('submit','place','立即打卡','',id))+btn('edit','settings','设置','',id)+'</div></article>'
+}
+function render(){
+ document.body.classList.toggle('dark',d.Prefs.Theme=='dark'||d.Prefs.Theme=='auto'&&matchMedia('(prefers-color-scheme:dark)').matches)
+ $('logo').innerHTML=ico('logo');$('title').textContent=names[tab]
+ $('nav').innerHTML=names.map((n,i)=>btn('tab',icons[i],n,i==tab?'on':'',i)).join('')
+ $('date').innerHTML=ico('logo')+new Date(d.Date+'T12:00').toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'})+(preview?' · 离线示例':'')
+ let all=d.Accounts,n=all.length,k=all.filter(a=>good(state(a))).length,m=all.filter(active).length
+ let overview='<section class="hero panel"><div class=ring style="--p:'+(n?k/n*100:0)+'%"><div class=inside><b>'+k+'<span> / '+n+'</span></b><small>今日完成</small></div></div><div><div class=overline>今日进度</div><h2>'+(!n?'添加你的第一个账号':k==n?'今日任务已完成':'还有 '+(n-k)+' 个账号待确认')+'</h2><div class=sub>'+(n?'已启用 '+m+' 个计划 · 含免打记录':'绑定校园账号后即可查询打卡状态')+'</div></div></section>'
+ let accounts='<div class="between head"><h2>我的账号</h2>'+(n?btn('add','plus','添加账号','solid'):'')+'</div>'+(n?all.map(card).join(''):'<div class="panel empty"><div class=avatar>'+ico('person')+'</div><h3>尚未绑定校园账号</h3><p class=sub>凭据由 Windows 加密保存在本机。你可以先查询考勤状态，再决定是否开启自动打卡。</p>'+btn('add','plus','添加账号','solid')+'</div>')
+ $('page').innerHTML=(d.Warning?'<div class="notice warn">'+esc(d.Warning)+'</div>':'')+(tab==3?settings():tab==2?'<div class=columns>'+events(600)+'<div class=stack>'+calendar()+statistics()+'</div></div>':'<div class=columns><div class=stack>'+(tab?'':overview)+accounts+'</div><div class=stack>'+calendar()+events(3)+'</div></div>')
+ if(tab==3)$('prefs').onsubmit=savePrefs
+}
+const select=(key,label,opts,current)=>'<label>'+label+'<select name='+key+'>'+Object.entries(opts).map(([v,n])=>'<option value="'+v+'" '+(current==v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+const check=(key,text,on)=>'<label class=check><input type=checkbox name='+key+' '+(on?'checked':'')+'>'+text+'</label>'
+function settings(){
+ let p=d.Prefs
+ return '<form class="panel prefs" id=prefs><h2>外观与任务</h2>'+select('Theme','颜色主题',{auto:'跟随系统',light:'浅色',dark:'深色'},p.Theme)+check('Tray','关闭窗口后保留系统托盘',p.Tray)+check('Startup','登录 Windows 时启动（启用托盘后静默启动）',p.Startup)+check('Wake','允许 Windows 唤醒电脑执行计划',p.Wake)+'<p class=hint>计划按北京时间执行。电脑需要开机且当前用户已登录，睡眠唤醒取决于电源策略。更换程序路径后请重新保存设置。</p><h2 class=separate>消息通知</h2>'+select('Mode','发送时机',{errors:'仅异常',all:'每次执行',off:'关闭'},p.Mode)+check('Desktop','Windows 桌面通知',p.Desktop)+'<label>Server酱 SendKey（选填）<input name=Key type=password autocomplete=off '+(preview?'disabled':'')+' placeholder="'+(d.HasKey?'留空保留已保存密钥':'启用微信推送时填写')+'"></label>'+(d.HasKey?check('Forget','清除已保存密钥',false)+btn('test','','测试已保存密钥','outline'):'')+'<button class=solid>保存设置</button>'+btn('clear','','清除本机全部账号和计划','danger')+'</form>'
+}
+function savePrefs(e){e.preventDefault();let data=values(e.target);if(preview){d.Prefs=data;render();toast('仅在预览中生效');return}call({Op:'settings',...data})}
+function values(f){let v=Object.fromEntries(new FormData(f));for(let i of f.querySelectorAll('[type=checkbox]'))v[i.name]=i.checked;return v}
+function popup(title,fields,action,id,button){
+ editID=id;activeOp=action
+ $('form').innerHTML='<div class=between><h2 id=heading>'+title+'</h2><button type=button data-op=close aria-label=关闭>'+ico('close')+'</button></div>'+fields+'<div id=cap hidden><img alt=校方验证码 id=image><label>验证码<input name=Answer autocomplete=off></label></div><p id=err class=danger role=alert></p><button class=solid>'+button+'</button>'
+ $('modal').showModal()
+}
+function edit(a){
+ let field=preview?'disabled':''
+ popup(a?'账号设置 · '+esc(a.Mask):'添加账号',(preview?'<p class=hint>离线示例不接受真实账号和密码。</p>':'')+(a?'':'<label>学号<input inputmode=numeric pattern="[0-9]{5,20}" name=User autocomplete=username required '+field+'></label>')+'<label>校园密码<input name=Pass type=password autocomplete=current-password '+(a?'placeholder="留空保留原密码"':'required')+' '+field+'></label>'+select('Kind','考勤类型',{PA:'平安打卡',LX:'留校打卡'},a?.Kind)+'<div class=row><label>每日时间<input type=time required max=23:44 name=At value="'+(a?.At||'20:30')+'"></label><label>截止日期（选填）<input type=date name=Until value="'+(a?.Until||'')+'"></label></div>'+check('Auto','开启自动打卡',a?.Auto)+(a?btn('delete','','删除账号','danger',a.ID):''),'save',a?.ID||'','保存账号')
+}
+$('form').onsubmit=e=>{e.preventDefault();call({Op:activeOp,ID:editID,...values(e.target)})}
+$('modal').onclose=()=>$('form').replaceChildren()
+function exportCSV(){
+ const text=['时间,账号,结果',...(d.History||[]).map(h=>[h.Stamp,h.Mask,h.Message].map(x=>'"'+x.replaceAll('"','""')+'"').join(','))].join('\r\n')
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv'}));a.download='校园打卡-'+d.Date+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+document.onclick=e=>{
+ let b=e.target.closest('[data-op]');if(!b||busy)return
+ let {op,id}=b.dataset,a=d.Accounts.find(x=>x.ID==id)
+ if(op=='tab'||op=='logs'){tab=op=='logs'?2:+id;month=0;render();return}
+ if(op=='prev'||op=='next'){month+=op=='prev'?-1:1;render();return}
+ if(op=='close')return $('modal').close()
+ if(op=='export')return exportCSV()
+ if(op=='add'||op=='edit')return edit(a)
+ let prompts={clear:['清除本机数据','删除本机全部账号、密钥、执行记录和计划，无法恢复。'],delete:['删除账号','将删除此账号的本机凭据、计划和记录。'],submit:['确认打卡','使用此电脑的实时位置为 '+a?.Mask+' 提交。请确认本人在场且符合学校要求。'],test:['测试微信通知','将向已配置的 Server酱发送一条测试消息。'],toggle:['开启自动打卡','将创建 Windows 计划并使用本机实时位置，请确认本人随设备在场。']}
+ if(op=='toggle'&&a.Auto)return call({Op:op,ID:id,Auto:false})
+ if(prompts[op])return popup(prompts[op][0],'<p>'+prompts[op][1]+'</p>'+(op=='toggle'?'<input type=checkbox hidden checked name=Auto>':''),op,id,'确认')
+ call({Op:op,ID:id})
+}
+function request(body){return fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Campus':token},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw Error('界面连接失效，请重新打开程序');return r.json()})}
+async function call(body){
+ if(busy)return;busy=true
+ let dialog=$('modal').open
+ let locked=[...document.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')];locked.forEach(b=>b.disabled=true)
+ if(dialog)$('err').textContent='处理中…';else if(body.Op!='list')$('toast').textContent='处理中…'
+ try{
+ if(preview)throw Error('离线示例不会执行真实操作')
+ let result=await request(body)
+ if(result.Error){
+ if(result.Captcha&&dialog){$('cap').hidden=false;$('image').src=result.Captcha;$('form').elements.Answer.value='';$('form').elements.Answer.focus()}
+ throw Error(result.Error)
+ }
+ d=result;if(dialog)$('modal').close();render()
+ if(body.Op!='list'){let a=d.Accounts.find(a=>a.ID==body.ID);toast(['query','submit'].includes(body.Op)?a.Message:body.Op=='test'?'推送服务已接受请求':'已更新')}
+ }catch(e){let msg=e.message=='Failed to fetch'?'连接已断开，请重新打开程序':e.message
+ if(dialog&&$('err'))$('err').textContent=msg;else if(!d)$('page').textContent=msg;else toast(msg)
+ }finally{locked.forEach(b=>b.disabled=false);busy=false}
+}
+$('modal').oncancel=e=>{if(busy)e.preventDefault()}
+if(preview){d=demo();$('local').textContent='离线预览';render()}else{
+ call({Op:'list'})
+ setInterval(()=>request({Op:'ping'}).catch(()=>toast('连接已断开，请重新打开程序')),15000)
+ setInterval(()=>{if(d&&!busy&&!document.hidden&&!$('modal').open&&tab!=3)call({Op:'list'})},60000)
+ window.onfocus=()=>{if(d&&!busy&&!$('modal').open&&tab!=3)call({Op:'list'})}
+}
+</script></body></html>

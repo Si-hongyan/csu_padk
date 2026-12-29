@@ -1,0 +1,376 @@
+#!/bin/sh
+set -eu
+umask 077
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C TZ=CST-8
+root=$(cd "$(dirname "$0")" && pwd)
+db=$root/private
+tmp=/tmp/csu_padk_router
+[ -d "$tmp" ] && [ -d "$db" ] || mkdir -p "$db" "$tmp"
+[ ! -L "$tmp" ] || exit 9
+. "$root/vault.sh"
+. "$root/auth.sh"
+. "$root/diag.sh"
+action=$1
+if [ "$action" = recover ]; then
+ [ -f "$db/auto" ] || exit 0
+ action=tick
+fi
+id=0
+[ $# -lt 2 ] || id=$2
+case "$id" in [0-9]) ;; *) exit 2;; esac
+die(){ echo "$1" >&2; exit 1; }
+[ ! -L "$db" ] && [ -d "$db" ] || die '私有目录无效'
+owner=$(stat -c %u /proc/self/.) || die '进程身份不可用'
+[ "$(stat -c %u "$db")" = "$owner" ] || die '私有目录属主不符' 
+[ "$(stat -c %u:%a "$tmp")" = "$owner:700" ] || die '临时目录权限异常'
+[ "$(stat -c %a "$db")" = 700 ] || chmod 700 "$db"
+exec 9>"$tmp/mutex"
+if [ "$action" = tick ]; then
+ # At most one waiting scheduler, even if a request takes several minutes.
+ exec 8>"$tmp/queue"
+ flock -n 8 || exit 0
+ flock 9 || exit 1
+ flock -u 8
+else
+ flock -n 9 || die '任务运行中，请稍后刷新'
+fi
+set -- $(date '+%F %H:%M')
+day=$1; now=$2
+dirty=0; resync=0
+if [ "$action" = tick ]; then
+ [ "$day" \> 2024-01-01 ] || die '请等待系统校时'
+fi
+work=$tmp/lock
+[ ! -L "$work" ] || die '工作目录无效'
+[ -d "$work" ] || mkdir "$work"
+cd "$work"
+cleanup(){ rm -f account account.next cipher signature sealed restored new new.next jar jar2 jar3 page input fields credential execution student need result flash.log secret data plan lines previous next slots dk-in; }
+cleanup
+trap 'cleanup; rmdir "$work" 2>/dev/null || :' EXIT
+trap 'exit 1' INT HUP TERM
+defaults=error
+[ ! -f "$db/mode" ] || read -r defaults <"$db/mode"
+select_id(){
+ id=$1; base=$db/$id; ram=$tmp/$id
+ [ ! -L "$base" ] && [ ! -L "$ram" ] || die '账号目录无效'
+ [ -d "$ram" ] || mkdir -p "$ram"
+}
+keys(){
+ mkdir -p "$base"
+ chmod 700 "$base"
+ if [ -s "$root/key-store" ] && [ ! -e "$base/secret" ] && [ ! -e "$base/vault" ] && [ ! -e "$base/sendkey" ]; then
+  touch "$base/external"
+ fi
+ keydir || die '外部密钥目录不可用'
+ if [ ! -s "$kd/secret" ]; then
+  [ ! -e "$base/vault" ] && [ ! -e "$base/sendkey" ] || die '密钥缺失，已停止'
+  mkdir -p "$kd"; chmod 700 "$kd"
+  openssl ecparam -name prime256v1 -genkey -noout -out "$kd/sign.pem"
+  openssl pkey -in "$kd/sign.pem" -pubout -out "$base/verify.pem"
+  openssl rand -hex 32 >"$kd/secret"
+ fi
+ [ -s "$kd/sign.pem" ] && [ -s "$base/verify.pem" ] || die '密钥不完整' 
+}
+apply_update(){
+ merged=0
+ [ -s "$ram/update" ] || return 0
+ if read -r delta <"$ram/update" && [ "$delta" = '{}' ]; then return 0; fi
+ jq -ce --slurpfile u "$ram/update" '. + $u[0]' "$1" >"$1.next" || return 1
+ if same_file "$1" "$1.next"; then rm -f "$1.next"; else mv "$1.next" "$1"; merged=1; fi
+ return 0
+}
+# Merge type/location/name learned by dk.sh into the RAM account and persist
+# it through the normal encrypted vault. The learned building map is shared
+# state and is flashed only when it changed.
+sync_state(){
+ apply_update account || return 1
+ if [ "$merged" = 1 ]; then seal account || return 1; dirty=1; fi
+ rm -f "$ram/update"
+ if [ -f "$ram/learned" ]; then dirty=1; rm -f "$ram/learned"; fi
+ return 0
+}
+plan(){
+ read -r suffix at enabled until_date <"$base/plan"
+}
+need(){ [ "$id" != 0 ] && [ -s "$base/plan" ] || die '请选择已有账号'; plan; }
+write_plan(){
+ if [ -f "$base/plan" ] && read -r prior <"$base/plan" && [ "$prior" = "$suffix $at $enabled $until_date" ]; then return 0; fi
+ resync=1
+ printf '%s %s %s %s\n' "$suffix" "$at" "$enabled" "$until_date" >"$base/plan.next"
+ mv "$base/plan.next" "$base/plan"
+ dirty=1
+}
+record(){
+ printf '%s %s %s %s\n' "$day" "$now" "$code" "$msg" >"$ram/last"
+ logger -t csu_padk_router "尾号$suffix $msg" || :
+}
+send(){
+ [ -s "$db/0/sendkey" ] || return 1
+ old=$base; base=$db/0
+ if ! unseal "$base/sendkey" restored; then base=$old; return 1; fi
+ base=$old
+ grep -Eq '^SCT[A-Za-z0-9_-]{12,180}$' restored || return 1
+ answer=$(printf 'url = "https://sctapi.ftqq.com/%s.send"\n' "$(cat restored)" |
+ curl -q -fsS --config - --noproxy '*' --max-time 15 --data-urlencode "title=$1" --data-urlencode "desp=$2") || return 1
+ printf '%s' "$answer" | jq -es 'length==1 and (.[0].code==0 or .[0].errno==0)' >/dev/null
+}
+classify(){
+  case "$rc" in
+  0) case "$msg" in 今日免*) code=free;; 今日已*|校方已*) code=done;; *) code=ready;; esac;;
+  3|4) code=network; msg='连接或查询失败';;
+  5) code=wait;;
+  6) code=unknown; [ -n "$msg" ] || msg='提交结果待核实';;
+  7) code=auth; msg='需要重新验证';;
+  8) code=error;;
+  *) code=error; msg='请检查位置或配置';;
+  esac
+}
+execute(){
+ mode=$1
+ if [ -s "$base/blocked" ]; then code=auth; msg=$(cat "$base/blocked"); return; fi
+ if ! load_account; then code=error; msg='凭据校验失败'; return; fi
+ check "$mode" account
+  crc=$rc
+  sync_state || { code=error; msg='状态保存失败'; return; }
+  rc=$crc
+ if [ "$rc" = 7 ] && [ "$action" = tick ] && [ "$mode" = submit ]; then
+  halt=0
+  if renew 2>/dev/null; then
+   check "$mode" account
+   crc=$rc
+   sync_state || { code=error; msg='状态保存失败'; return; }
+   rc=$crc
+  else
+   msg=$reason; code=network
+   if [ "$halt" = 1 ]; then
+    code=auth; echo "$reason" >"$base/blocked"; dirty=1
+   fi
+   return
+  fi
+ fi
+ classify
+}
+deliver(){
+ [ -s "$db/0/sendkey" ] || return 1
+ for attempt in 1 2 3; do
+  if send "$1" "$2"; then return 0; fi
+  [ "$attempt" = 3 ] || sleep "$attempt"
+ done
+ echo "$day $now 推送失败，等待重试" >"$tmp/warn"
+ return 1
+}
+finish(){
+ printf '%s %s %s %s\n' "$day" "$now" "$code" "$msg" >"$base/result.next"
+ mv "$base/result.next" "$base/result"
+ dirty=1
+ case "$defaults/$code" in off/*|digest/*|error/done|error/free) return;; esac
+ if [ -f "$db/0/sendkey" ]; then echo "$day" >"$base/outbox"; fi
+}
+minutes(){ h=${1%:*}; m=${1#*:}; echo $(( (1$h-100)*60+1$m-100 )); }
+active(){
+ [ "$enabled" = 1 ] && { [ "$until_date" = - ] || [ "$until_date" = "$day" ] || [ "$until_date" \> "$day" ]; }
+}
+# Manage only the exact tick command for this installation.
+schedule(){
+ dir=/etc/storage/cron/crontabs
+ user=$(whoami) || return 1
+ table=$dir/$user
+ case "$root" in *[!a-zA-Z0-9_./-]*) return 1;; esac
+ [ -f "$table" ] && [ ! -L "$table" ] || return 1
+ cp "$table" previous || return 1
+ cmd="/bin/sh $root/v3 tick"
+ awk -v c="$cmd" 'NF==8 && $3=="*" && $4=="*" && $5=="*" && ($6" "$7" "$8)==c {next} {print}' previous >next || return 1
+ if [ "$action" != cron-off ]; then
+  : >slots
+  for file in "$db"/[1-9]/plan; do
+   [ -s "$file" ] || continue
+   read -r suffix at enabled until_date <"$file" || return 1
+   active || continue
+   minutes "$at" >>slots || return 1
+  done
+  awk -v c="$cmd" '
+    NR==1 || $1<start {start=$1}
+    END{if(!NR)exit
+      h=int(start/60); m=start%60
+      print (m==55?"55":m "-55/5"),h,"* * *",c
+      if(h<23)print "*/5",(h==22?"23":(h+1) "-23"),"* * *",c
+      print "59 23 * * *",c
+    }' slots >>next || return 1
+ fi
+ if same_file previous next; then return 0; fi
+ same_file previous "$table" || return 1
+ busybox crontab -c "$dir" "$work/next" && same_file next "$table" || return 1
+ dirty=1
+}
+persist(){
+ if [ "$action" = cron-on ] || [ "$action" = cron-off ] || { [ -f "$db/auto" ] && [ "$resync" = 1 ]; }; then
+  if ! schedule; then
+   echo 'Cron 同步失败，请核对计划后重试 cron-on 或 cron-off' >"$tmp/cron-error"
+   die 'Cron 同步失败，配置可能仅在内存中更新'
+  fi
+  rm -f "$tmp/cron-error"
+  case $action in
+   cron-on) if [ ! -e "$db/auto" ]; then touch "$db/auto"; dirty=1; fi;;
+   cron-off) if [ -e "$db/auto" ]; then rm -f "$db/auto"; dirty=1; fi;;
+  esac
+ fi
+ if [ "$dirty" = 1 ] || { [ "$action" = tick ] && [ -f "$tmp/unsaved" ]; }; then
+  if flash; then rm -f "$tmp/unsaved"; else
+   echo '闪存保存失败，当前更改尚未持久化' >"$tmp/unsaved"
+   die '闪存保存失败'
+  fi
+ fi
+}
+tick(){
+ pending=0; failed=0; : >lines
+ current=$(minutes "$now")
+ for n in "$db"/[1-9]; do
+  [ -s "$n/plan" ] || continue
+  select_id "${n##*/}"; plan
+  if ! active; then [ "$enabled" != 1 ] || resync=1; continue; fi
+  if ! { [ -s "$base/result" ] && read -r stamp tm verdict rest <"$base/result" &&
+         [ "$stamp" = "$day" ] && { [ "$verdict" = done ] || [ "$verdict" = free ]; }; }; then
+   delay=$((current-$(minutes "$at")))
+   if [ "$delay" -lt 0 ]; then pending=1; continue; fi
+   mode=submit
+   [ "$now" != 23:59 ] || mode=status
+   diag "$ram" "event=tick delay=$delay mode=$mode"
+   execute "$mode"
+   diag "$ram" "event=result mode=$mode status=$code"
+   record
+   case "$code" in
+    done|free)
+     if [ "$defaults" = error ] && [ -s "$ram/alert" ] && read -r sent <"$ram/alert" && [ "$sent" = "$day" ]; then
+      echo "$day" >"$base/outbox"
+     fi
+     finish;;
+    *)
+     if [ "$now" = 23:59 ]; then
+      echo "尾号$suffix $day $now $code $msg" >>lines
+     else pending=1; fi
+     case "$defaults" in
+      error|all)
+       if [ -s "$db/0/sendkey" ] && { [ "$delay" -ge 15 ] || [ "$code" = auth ] || [ "$now" = 23:59 ]; } &&
+          ! { [ -s "$ram/alert" ] && read -r sent <"$ram/alert" && [ "$sent" = "$day" ]; }; then
+        if deliver "校园打卡 · 尾号$suffix" "$msg"; then echo "$day" >"$ram/alert"; else failed=1; fi
+       fi;;
+     esac
+     continue;;
+   esac
+  fi
+  if [ -s "$base/outbox" ] && read -r queued <"$base/outbox" && [ "$queued" = "$day" ]; then
+   read -r stamp tm status message <"$base/result"
+   case "$defaults" in off|digest) rm -f "$base/outbox"; dirty=1;;
+    *) if deliver "校园打卡 · 尾号$suffix" "$message"; then rm -f "$base/outbox"; dirty=1; else failed=1; fi;;
+   esac
+  fi
+  read -r summary <"$base/result"
+  echo "尾号$suffix $summary" >>lines
+ done
+ if [ "$pending" = 0 ] && [ "$defaults" = digest ] && [ -s lines ] && ! { [ -s "$db/sent" ] && read -r delivered <"$db/sent" && [ "$delivered" = "$day" ]; }; then
+  if deliver '校园打卡 · 每日汇总' "$(cat lines)"; then echo "$day" >"$db/sent"; dirty=1; else failed=1; fi
+ fi
+ if [ "$failed" = 0 ] && [ -f "$tmp/warn" ]; then rm -f "$tmp/warn"; fi
+}
+select_id "$id"
+case "$action" in
+ import) . "$root/../migrate.sh";;
+ cron-on|cron-off) :;;
+ tick) tick;;
+ list)
+  echo "V3 $day $now $defaults $(test -f "$db/0/sendkey" && echo 1 || echo 0)"
+  for n in "$db"/[1-9]; do
+   [ -s "$n/plan" ] || continue
+   select_id "${n##*/}"; plan
+   echo "$id $suffix $at $enabled $until_date $(cat "$ram/last" 2>/dev/null || cat "$base/result" 2>/dev/null || echo '- - idle 尚无记录')"
+  done
+  if [ -s "$tmp/warn" ]; then echo "! $(cat "$tmp/warn")"; fi
+  if [ -f "$tmp/unsaved" ]; then echo "! $(cat "$tmp/unsaved")"; fi
+  if [ -f "$tmp/cron-error" ]; then echo "! $(cat "$tmp/cron-error")"; fi;;
+ diagnostics) need
+  for f in "$ram/diagnostic.log.1" "$ram/diagnostic.log"; do
+   if [ -f "$f" ] && [ ! -L "$f" ]; then cat "$f"; fi
+  done;;
+ query) need; execute status; record
+  case "$code" in done|free)
+   if ! { [ -s "$base/result" ] && read -r stamp tm verdict rest <"$base/result" && [ "$stamp $verdict" = "$day $code" ]; }; then
+    printf '%s %s %s %s\n' "$day" "$now" "$code" "$msg" >"$base/result.next"
+    mv "$base/result.next" "$base/result"; dirty=1
+   fi;;
+  esac
+  echo "$msg";;
+ pause|resume) need; enabled=0; if [ "$action" = resume ]; then enabled=1; fi; write_plan;;
+ delete)
+  need; [ "$enabled" = 0 ] || die '请先暂停'
+  keydir || die '外部密钥目录不可用'
+  if [ "$kd" != "$base" ]; then rm -f "$kd/secret" "$kd/sign.pem"; rmdir "$kd"; fi
+  rm -f "$base/external" "$base"/vault "$base"/secret "$base"/sign.pem "$base"/verify.pem "$base"/blocked "$base"/plan "$ram"/last "$ram"/final "$ram"/tick "$ram"/summary
+  rm -f "$ram/alert" "$ram/diagnostic.log" "$ram/diagnostic.log.1"
+  rm -f "$base"/attempt "$base"/attempt.next "$base"/result "$base"/result.next "$base"/outbox "$ram"/update "$ram"/learned "$base"/vault.next
+  for stale in "$ram"/sent-????-??-??; do [ ! -d "$stale" ] || rmdir "$stale"; done
+  rmdir "$base"; dirty=1; resync=1;;
+ notify)
+  [ "$id" = 0 ] || exit 2
+  cat >data
+  jq -er '.mode|select(.=="digest" or .=="all" or .=="error" or .=="off")' data >plan
+  if jq -e '.key!="" and .key!=null' data >/dev/null; then
+   jq -jer '.key|strings|select(test("^SCT[A-Za-z0-9_-]{12,180}$"))' data >input || die 'SendKey 格式不符'
+   keys; seal input sendkey
+  fi
+  if [ ! -s "$db/mode" ] || ! same_file plan "$db/mode"; then cat plan >"$db/mode"; dirty=1; fi
+  if [ -f input ]; then dirty=1; fi
+  rm -f "$tmp/warn";;
+ test) send '校园打卡 · 测试' '已连接 V3 通知服务' || die '发送失败，请检查密钥及网络';;
+ save)
+  [ "$id" != 0 ] || exit 2
+  cat >data
+  at=$(jq -er '.at|select(test("^([01][0-9]|2[0-3]):[0-5][05]$"))' data) || die '请选择整五分钟'
+  [ "$at" \< 23:45 ] || die '最晚可设置到 23:40'
+  until_date=$(jq -er '(.until|select(.!="")//"-")|select(.=="-" or test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$"))' data)
+  if [ "$until_date" != - ]; then
+   awk -F- '{
+    y=$1+0;m=$2+0;d=$3+0
+    leap=(y%400==0 || (y%4==0 && y%100!=0))
+    max=(m==2?28+leap:(m==4||m==6||m==9||m==11?30:31))
+    exit !(y>0 && m>=1 && m<=12 && d>=1 && d<=max)
+   }' <<EOF || die '截止日期不存在'
+$until_date
+EOF
+  fi
+  enabled=0
+  if [ -s "$base/plan" ]; then
+   read -r suffix old enabled old_end <"$base/plan"
+   if ! jq -e '.password|strings|length>0' data >/dev/null; then write_plan; persist; exit; fi
+   unseal "$base/vault" restored || die '无法读取已保存的账户'
+   jq -ce --slurpfile old restored '
+    select(.user==$old[0].user) as $d |
+    $d + ($old[0] | {lx,dkdz,location} |
+     with_entries(. as $e | select($e.value!=null and (($d|has($e.key))|not))))
+   ' data >input || die '不能更换学号'
+   mv input data
+  fi
+  if jq -e 'has("location") and (.location!=null)' data >/dev/null; then
+   jq -ce '.location|select(type=="object" and (.jd|type)=="number" and (.wd|type)=="number" and ((.jd|fabs)<=180) and ((.wd|fabs)<=90))' data >/dev/null || die '请填写有效的实际经度和纬度'
+  fi
+  jq -ce '
+   select((.user|strings|test("^[0-9]{5,20}$")) and (.password|strings|length>0)) |
+   . as $d |
+   {user:$d.user,password:$d.password,kind:"PA"}
+   + (if (($d|has("location")) and ($d.location!=null)) then {location:$d.location} else {} end)
+   + (if (($d|has("lx")) and ($d.lx!=null)) then {lx:$d.lx} else {} end)
+   + (if (($d|has("dkdz")) and ($d.dkdz!=null)) then {dkdz:$d.dkdz} else {} end)
+  ' data >account || die '请填写账号与密码'
+  suffix=$(jq -r '.user[-4:]' account)
+  for n in "$db"/[1-9]; do
+   [ -f "$n/plan" ] || continue
+   base=$n; unseal "$base/vault" restored || die '已有凭据异常'
+   if jq -e --slurpfile old restored '.user==$old[0].user' account >/dev/null; then
+    [ "$n" = "$db/$id" ] || die '已存在此账号'
+   elif [ "$n" = "$db/$id" ]; then die '不能更换学号'; fi
+  done
+  select_id "$id"; keys; halt=0
+  renew 2>/dev/null || die "$reason"
+  rm -f "$base/blocked" "$ram/final" "$base/result" "$base/outbox"; write_plan;;
+ *) exit 2;;
+esac
+persist
